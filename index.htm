@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bodensee RP - Krankenhaus v5.2</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.38.4/dist/umd/supabase.min.js"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<style>
+:root{--bg:#e8eefc;--surface:#fff;--surface2:#f5f7ff;--line:#d5ddea;--line2:#b9c6e2;--text:#101828;--muted:#667085;--blue:#1e40af;--green:#0f8a5f;--yellow:#b7790f;--red:#c03232;--prem:#7c3aed;--header:#0b1220;--verf:#0f8a5f;--anf:#d97706;--pause:#6b7280;--off:#9ca3af}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,sans-serif}
+body{background:var(--bg);color:var(--text)}
+.container{max-width:1240px;margin:0 auto;padding:16px 14px 110px}
+.login-box{max-width:420px;margin:56px auto;background:var(--surface);padding:28px 26px 22px;border-radius:14px;border:1px solid var(--line)}
+.version{text-align:right;font-size:10px;color:var(--muted);font-weight:700;margin-top:18px}
+input,select,textarea{width:100%;padding:11px 12px;margin:8px 0 12px;border:1px solid var(--line2);border-radius:10px;font-size:13.5px;background:var(--surface2)}
+button{width:100%;padding:11px 14px;background:var(--blue);color:white;border:1px solid #1a368f;border-radius:10px;font-weight:700;cursor:pointer}
+.btn-small{width:auto;padding:7px 11px;font-size:12px;border-radius:8px}
+.btn-red{background:var(--red)!important}.btn-green{background:var(--green)!important}.btn-gray{background:#475467!important}
+header{background:linear-gradient(180deg,#111b32 0%, #0b1220 100%);color:#e6e9f2;padding:12px 14px;display:flex;flex-direction:column;gap:10px;border-radius:14px}
+header.vini-header{box-shadow:0 0 0 1px var(--prem),0 10px 30px rgba(124,58,237,.25)}
+.nav-tabs{display:flex;gap:7px;flex-wrap:wrap}.nav-tab{background:rgba(255,255,255,.06);padding:8px 13px;border-radius:9px;cursor:pointer;font-size:12px;color:#9aa4bf;border:1px solid rgba(255,255,255,.08)}.nav-tab.active{background:white;color:var(--header)}
+.logout{background:rgba(255,255,255,.08);color:#c7d0e6;width:100%;font-size:12px;padding:9px}
+.card{background:var(--surface);padding:14px;border-radius:12px;margin-bottom:12px;border:1px solid var(--line)}
+.card h3{margin-bottom:10px;padding-bottom:8px;font-size:12.5px;font-weight:800;display:flex;justify-content:space-between;align-items:center;text-transform:uppercase;border-bottom:1px solid var(--line)}
+.vini-badge{background:var(--prem);color:white;padding:3px 8px;border-radius:20px;font-size:9px;font-weight:800;display:inline-flex;align-items:center;gap:4px}
+.admin-user-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:7px}
+.toggle{width:42px;height:24px;background:#d0d5dd;border-radius:99px;position:relative;cursor:pointer;transition:all.22s ease;flex-shrink:0;border:1px solid #c1c9d6;overflow:hidden}
+.toggle.on{background:var(--green)!important;border-color:var(--green)!important}
+.toggle.premium{background:#e5e7eb}.toggle.premium.on{background:var(--prem)!important;border-color:var(--prem)!important}
+.toggle::after{content:'';position:absolute;width:18px;height:18px;background:white;border-radius:50%;top:2px;left:2px;transition:all.22s cubic-bezier(.4,0,.2,1);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.toggle.on::after{left:20px}
+.preset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:9px;margin:10px 0}
+.preset-card{border-radius:10px;padding:10px;cursor:pointer;border:1px solid var(--line);background:white}
+.preset-card.selected{border-color:var(--prem);box-shadow:0 0 0 2px rgba(124,58,237,.18)}
+.preset-preview{height:44px;border-radius:8px;margin-bottom:7px;display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:11px}
+.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.quick-btn{padding:8px 6px;font-size:11px;border-radius:8px;background:var(--surface2);border:1px solid var(--line);cursor:pointer;font-weight:650}
+.prem-box{background:#faf5ff;border:1px solid #e9d5ff;border-radius:10px;padding:10px;margin:8px 0}
+.prem-label{font-size:9px;font-weight:800;text-transform:uppercase;color:var(--prem);margin-bottom:6px}
+.table-wrapper{overflow-x:auto}table{width:100%;border-collapse:collapse;display:none}th,td{padding:9px 10px;border-bottom:1px solid var(--line);font-size:12px;text-align:left}th{color:var(--muted);background:#f8f9ff;text-transform:uppercase;font-size:10.5px}
+.badge{padding:3px 8px;border-radius:20px;font-size:10px;font-weight:800;color:white;display:inline-block}.badge.red{background:var(--red)}.badge.yellow{background:var(--yellow)}.badge.green{background:var(--green)}
+.status-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle}
+.status-verfügbar{background:var(--verf)}.status-anfahrt{background:var(--anf)}.status-pause{background:var(--pause)}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(8,14,28,.62);backdrop-filter:blur(4px);justify-content:center;align-items:center;z-index:1000;padding:14px}
+.modal-content{background:var(--surface);padding:18px;border-radius:14px;width:100%;max-width:640px;max-height:90vh;overflow-y:auto;border:1px solid var(--line)}
+#einsatzPopup{display:none;position:fixed;top:16px;right:16px;width:380px;background:white;padding:14px;border-radius:12px;z-index:2000;box-shadow:0 16px 40px rgba(0,0,0,.28);border:1px solid var(--line);border-left:6px solid var(--red)}
+.error{color:var(--red);font-size:11px;margin-top:8px;font-weight:700}
+.online-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px}
+.online-card{background:var(--surface2);padding:9px 10px;border-radius:10px;border:1px solid var(--line);font-size:11.5px;cursor:pointer;transition:.12s;border-left:4px solid var(--verf)}
+.online-card.status-anfahrt{border-left-color:var(--anf)}.online-card.status-pause{border-left-color:var(--pause);opacity:.8}
+.online-card:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+#statusWidgetLeft{position:fixed;bottom:18px;left:18px;z-index:999}#statusWidgetRight{position:fixed;bottom:18px;right:18px;z-index:999}#statusWidgetRightInner{display:flex;flex-direction:column;gap:9px;align-items:center}
+.circle-btn{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer;color:white}#sosBtn{background:var(--red)}#premiumCircleBtn{background:var(--prem);font-size:16px;display:none}
+#statusBtn{padding:10px 14px;border-radius:999px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;color:white;font-size:11.5px;transition:.2s}
+#statusMenuLeft{display:none;position:absolute;bottom:48px;left:0;background:white;padding:8px;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,.18);min-width:168px;z-index:1001;border:1px solid var(--line)}#statusMenuLeft button{margin:3px 0;text-align:left;padding:8px;font-size:12px;border-radius:8px;display:flex;align-items:center;gap:6px}
+.notiz-box{background:#fffbeb;border:1px solid #fde68a;padding:8px;border-radius:8px;margin:6px 0;font-size:11px;white-space:pre-wrap}.notiz-link{color:var(--blue);font-weight:750;cursor:pointer;text-decoration:underline;font-size:11px}
+.toast{position:fixed;bottom:86px;left:50%;transform:translateX(-50%);background:var(--header);color:white;padding:10px 14px;border-radius:10px;z-index:3000;display:none;font-size:12px}
+#sosBorder{display:none;position:fixed;top:0;left:0;right:0;bottom:0;border:8px solid var(--red);pointer-events:none;z-index:4000}#sosPopup{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:92%;max-width:460px;background:white;padding:20px;border-radius:14px;z-index:4001;text-align:center}
+@media(min-width:900px){header{flex-direction:row;align-items:center;justify-content:space-between}.logout{width:auto} table{display:table}}
+</style>
+</head>
+<body>
+<div id="sosBorder"></div>
+<div id="sosPopup"><h2 style="color:var(--red)">NOTRUF AKTIV</h2><p style="margin-top:10px;font-size:12px"><b>Von:</b> <span id="sosVon"></span> • <b>Raum:</b> <span id="sosRaum"></span></p><p style="font-size:12px"><b>Grund:</b> <span id="sosGrund"></span> • <span id="sosZeit"></span></p><button id="sosVerstandenBtn" onclick="verstandenSos()" style="margin-top:14px;background:white;color:var(--red);border:1px solid var(--line)">Verstanden</button><div id="sosCancelArea" style="display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:10px;"></div></div>
+<div class="container">
+<div id="einsatzPopup"><h4 id="ebTitle" style="font-size:12.5px;font-weight:800"></h4><p style="font-size:11px;margin-top:4px"><b>Von:</b> <span id="ebVon"></span></p><p style="font-size:11px"><b>Raum:</b> <span id="ebRaum"></span> • <span id="ebZeit"></span></p><p style="font-size:11px"><b>Grund:</b> <span id="ebGrund"></span></p><div id="ebCloseArea"><button onclick="closeEinsatz()" style="margin-top:10px;background:white;color:var(--red);border:1px solid var(--line);font-size:11px">Schließen</button></div></div>
+<div id="loginScreen" class="login-box"><h1><span>BODENSEE RP</span><br>Krankenhaus</h1><input type="text" id="loginName" placeholder="Username"><input type="password" id="loginPass" placeholder="Passwort"><button onclick="login()">Einloggen</button><div id="loginError" class="error"></div><div class="version">BUILD 5.2 — LIVE STATUS + SOS LEISE + FIXES</div></div>
+<div id="appScreen" style="display:none;">
+<header id="mainHeader"><h2 id="headerTitle" style="font-size:11.5px;color:#a6b0c9"></h2><div class="nav-tabs" id="navTabs"></div><button class="logout" onclick="logout()">Logout</button></header>
+<div id="drsView">
+<div class="card"><h3>DRS Abgabe</h3>
+<div id="drsPremiumPanel" style="display:none"><div class="prem-box"><div class="prem-label">Vorlagen (Premium)</div><div class="quick-grid"><button class="quick-btn" onclick="setVerdacht('Herzinfarkt')">Herz</button><button class="quick-btn" onclick="setVerdacht('Schlaganfall')">Schlag</button><button class="quick-btn" onclick="setVerdacht('Fraktur')">Fraktur</button><button class="quick-btn" onclick="setVerdacht('Atemnot')">Atemnot</button></div></div></div>
+<input type="text" id="drsName" oninput="loadDRSListe()" placeholder="Dein Name"><input type="text" id="patName" placeholder="Patient Name"><input type="number" id="patAlter" placeholder="Alter"><input type="text" id="patVerdacht" placeholder="Verdacht"><select id="patHerkunft"><option>RD</option><option>LR</option><option>Eigen</option></select>
+<div style="display:flex;gap:12px;margin:8px 0 12px;font-size:11.5px;font-weight:650"><label><input type="radio" name="dring" value="Dringend" checked> Dringend</label><label><input type="radio" name="dring" value="Normal"> Normal</label><label><input type="radio" name="dring" value="Leicht"> Leicht</label></div>
+<label style="font-size:11px;font-weight:700">Notiz für Arzt:</label>
+<textarea id="patNotiz" rows="3" placeholder="Unfallhergang, Allergien..."></textarea>
+<button onclick="patientAbgeben()">Abgeben</button>
+</div>
+<div class="card"><h3>Deine Abgaben</h3><div id="drsListe"></div></div>
+</div>
+<div id="khView">
+<div class="card" id="onlineTeamCard"><h3>Team Online — Live Status <span style="font-size:9px;color:var(--muted);font-weight:400">● aktualisiert alle 2s</span></h3><div class="online-grid" id="onlineTeamListe">Lade...</div></div>
+<div id="khTabBehandlung"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>Neu eingeliefert</h3><button id="btnManuell" class="btn-small btn-green" style="display:none" onclick="openManuellModal()">+ Patient manuell einliefern</button></div><div class="table-wrapper"><table id="neuTable"><thead><tr><th>Zeit</th><th>Patient</th><th>Info</th><th>DRS</th><th>Notizen (nur Arzt)</th><th>Arzt</th><th>Aktion</th></tr></thead><tbody></tbody></table></div></div>
+<div class="card"><h3>In Behandlung</h3><div class="table-wrapper"><table id="behandlungTable"><thead><tr><th>Patient</th><th>Raum</th><th>DRS</th><th>Notizen (nur Arzt)</th><th>Arzt</th><th>Aktion</th></tr></thead><tbody></tbody></table></div></div></div>
+<div id="khTabAkten" style="display:none;"><div class="card"><h3>Archiv</h3><input type="text" id="aktenSuche" placeholder="Suchen..." onkeyup="loadAkten()"><div class="table-wrapper"><table id="aktenTable"><thead><tr><th>Datum</th><th>Patient</th><th>Diagnose</th><th>DRS</th><th>Notizen</th><th>Status</th><th>Arzt</th><th>Aktion</th></tr></thead><tbody></tbody></table></div></div></div>
+</div>
+<div id="premiumView" style="display:none;">
+<div class="card" style="background:radial-gradient(120% 120% at 20% 10%, #1d2040 0%, #0b0e1f 60%);color:#e9e8ff;text-align:center;padding:22px;border:1px solid #1d2340">
+<i class="fa-solid fa-crown" style="font-size:22px;color:var(--prem)"></i>
+<h3 style="color:white;border:none;justify-content:center;margin-top:8px">PREMIUM THEMES</h3>
+<p style="font-size:11px;color:#a5b4fc;margin-top:4px">Nur für Premium freigeschaltet</p>
+</div>
+<div class="card"><h3>Themes (Premium Only)</h3><div class="preset-grid" id="presetGrid"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button onclick="saveViniTheme()">Speichern + Sync</button><button class="btn-gray" onclick="resetViniTheme()">Standard</button></div><p style="font-size:10px;color:var(--muted);margin-top:8px" id="syncStatus">● Live</p></div>
+</div>
+<div id="adminView" style="display:none;">
+<div class="card"><h3>Member verwalten (nur Leitung) <button class="btn-small" style="background:var(--blue);margin-left:auto" onclick="openBulkModal()">Massen 20</button></h3><p style="font-size:11px;color:var(--muted);margin-bottom:8px">Grau=AKTIV | Lila=PREMIUM</p><div style="position:relative"><i class="fa-solid fa-magnifying-glass" style="position:absolute;left:12px;top:44%;color:#98a2b3;font-size:12px"></i><input type="text" id="adminSearch" placeholder="Name suchen..." oninput="searchAdminUsers(this.value)" style="padding-left:32px"></div><div id="adminHint" style="font-size:11px;color:var(--muted);padding:6px">Tippe min. 2 Zeichen</div><div id="adminResults" style="display:none;max-height:380px;overflow:auto;margin-bottom:10px"></div></div>
+<div id="adminEinsatzPanel" class="card" style="border:1px solid var(--red);"><h3 style="color:var(--red)">Aktive Sprechwünsche</h3><div id="adminEinsatzListe" style="font-size:11px;margin-top:8px">Lade...</div><div style="display:flex;gap:6px;margin-top:10px"><button class="btn-small btn-red" onclick="loadAdminEinsatzListe()">Aktualisieren</button><button class="btn-small btn-gray" onclick="deleteAllEinsatz()">Alle löschen</button></div></div>
+</div>
+</div>
+<div id="modal" class="modal"><div class="modal-content"><h3>Bearbeiten — <span id="modalPatientName"></span></h3><input type="hidden" id="modalPatId"><select id="modalRaum"><option>Behandlungsraum 1</option><option>Schockraum</option><option>OP</option><option>Station</option></select><input type="text" id="modalDiagnose" placeholder="Diagnose"><div id="modalNotizAnzeige"></div><label style="font-size:11px;font-weight:700">Neue Arzt Notiz:</label><textarea id="modalNotiz" rows="2" placeholder="Nur für Ärzte sichtbar..."></textarea><button class="btn-green" style="margin-top:10px" onclick="behandlungStarten()">Behandlung starten</button><button style="background:#eef2ff;color:var(--header);margin-top:8px;border:1px solid var(--line)" onclick="closeModal()">Abbrechen</button></div></div>
+<div id="einsatzModal" class="modal"><div class="modal-content"><h3 id="einsatzModalTitle">Sprechwunsch an: <span id="ebAnName"></span></h3><input type="hidden" id="ebAnUser"><select id="ebTyp" onchange="updateEinsatzModalTitle()"><option value="Sprechwunsch">Sprechwunsch</option><option value="Nachricht">Nachricht</option><option value="Patient angenommen">Patient angenommen (Grün)</option></select><input type="text" id="ebBueroInput" placeholder="Raum z.B. Behandlungsraum 1"><input type="text" id="ebZeitInput" placeholder="Zeit z.B. sofort"><textarea id="ebGrundInput" rows="2" placeholder="Grund / Nachricht"></textarea><label style="display:flex;align-items:center;gap:8px;font-size:11px"><input type="checkbox" id="ebClosable" checked style="width:auto;margin:0;"> Schließbar</label><button style="background:var(--yellow);color:#000" onclick="sendEinsatzbefehl()">Sprechwunsch senden</button><button style="background:#eef2ff;color:var(--header);margin-top:8px;border:1px solid var(--line)" onclick="closeEinsatzModal()">Abbrechen</button></div></div>
+<div id="manuellModal" class="modal"><div class="modal-content"><h3>Patient manuell einliefern (Arzt)</h3><input type="text" id="manName" placeholder="Name"><input type="number" id="manAlter" placeholder="Alter"><input type="text" id="manDiagnose" placeholder="Diagnose / Verdacht"><textarea id="manNotiz" rows="2" placeholder="Notiz"></textarea><select id="manStatus"><option value="Neu">Neu</option><option value="In Beobachtung">In Beobachtung</option><option value="In Behandlung">Direkt in Behandlung</option></select><button class="btn-green" onclick="patientManuellAufnehmen()">Einliefern</button><button style="background:#eef2ff;color:var(--header);margin-top:8px;border:1px solid var(--line)" onclick="closeManuellModal()">Abbrechen</button></div></div>
+<div id="akteEditModal" class="modal"><div class="modal-content"><h3>Akte: <span id="akteEditName"></span></h3><input type="hidden" id="akteEditId"><div id="akteNotizVerlauf"></div><textarea id="akteEditDiagnose" rows="2"></textarea><textarea id="akteEditNotiz" rows="2" placeholder="Neue Notiz"></textarea><select id="akteEditErgebnis"><option value="Entlassen">Entlassen</option><option value="In Beobachtung">In Beobachtung</option><option value="Verlegt">Verlegt</option><option value="Verstorben">Verstorben</option></select><button class="btn-green" onclick="akteSpeichern()">Speichern</button><button style="background:#eef2ff;color:var(--header);margin-top:8px;border:1px solid var(--line)" onclick="closeAkteEditModal()">Abbrechen</button></div></div>
+<div id="notizViewModal" class="modal"><div class="modal-content"><h3>Notizen (nur Arzt): <span id="notizViewName"></span></h3><input type="hidden" id="notizViewId"><div id="notizViewVerlauf" style="margin:10px 0;"></div><textarea id="notizViewText" rows="3" placeholder="Neue Notiz..."></textarea><button onclick="notizViewSpeichern()">Hinzufügen</button><button style="background:#eef2ff;color:var(--header);margin-top:8px;border:1px solid var(--line)" onclick="closeNotizViewModal()">Schließen</button></div></div>
+<div id="beendenModal" class="modal"><div class="modal-content"><h3>Beenden</h3><input type="hidden" id="beendenId"><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0;"><button class="btn-green" onclick="beendenMit('Entlassen')">Entlassen</button><button style="background:var(--blue)" onclick="beendenMit('Verlegt')">Verlegt</button><button class="btn-gray" onclick="beendenMit('In Beobachtung')">Beobachtung</button><button class="btn-red" onclick="beendenMit('Verstorben')">Verstorben</button></div><button class="btn-gray" onclick="closeBeendenModal()">Abbrechen</button></div></div>
+<div id="sosCreateModal" class="modal"><div class="modal-content" style="border:1px solid var(--red);"><h3 style="color:var(--red)">SOS Notruf</h3><select id="sosRaumInput"><option>Behandlungsraum 1</option><option>Schockraum</option><option>OP</option><option>Station</option></select><select id="sosGrundInput"><option>Herzstillstand</option><option>Benötige sofort Hilfe</option><option>Bedrohung</option></select><button class="btn-red" onclick="sendSos()">SOS Auslösen</button><button style="background:#eef2ff;color:var(--header);margin-top:8px;border:1px solid var(--line)" onclick="closeSosCreateModal()">Abbrechen</button></div></div>
+<div id="bulkModal" class="modal"><div class="modal-content"><h3>Massen 20 <button class="btn-small btn-gray" onclick="closeBulkModal()" style="width:28px;height:28px;float:right">X</button></h3><textarea id="bulkNamesInput" rows="4" placeholder="Name1&#10;Name2"></textarea><button style="background:var(--surface2);color:var(--header);border:1px solid var(--line)" onclick="parseBulkNames()">Namen markieren</button><div id="bulkListPreview"></div><select id="bulkRolle"><option value="">Rolle nicht ändern</option><option value="drs">DRS</option><option value="arzt">Arzt</option><option value="leitung">Leitung</option></select><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><select id="bulkAktiv"><option value="">Aktiv nicht ändern</option><option value="true">Aktiv AN</option><option value="false">Aktiv AUS</option></select><select id="bulkPremium"><option value="">Premium nicht ändern</option><option value="true">Premium AN</option><option value="false">Premium AUS + Reset</option></select></div><button style="background:var(--prem);margin-top:10px" onclick="executeBulkUpdate()"><span id="bulkBtnText">Aktualisieren</span></button></div></div>
+<div id="toast" class="toast"></div>
+</div>
+<div id="statusWidgetLeft" style="display:none;"><div style="position:relative"><div id="statusMenuLeft"><button onclick="setzeStatus('verfügbar')"><span class="status-dot status-verfügbar"></span>Verfügbar</button><button onclick="setzeStatus('anfahrt')"><span class="status-dot status-anfahrt"></span>Anfahrt</button><button onclick="setzeStatus('pause')"><span class="status-dot status-pause"></span>Pause</button><button onclick="logout()" style="background:var(--surface2);color:var(--text);border:1px solid var(--line)">Logout</button></div><button id="statusBtn" onclick="toggleStatusMenu()">Verfügbar</button></div></div>
+<div id="statusWidgetRight" style="display:none;"><div id="statusWidgetRightInner"><div id="premiumCircleBtn" class="circle-btn" onclick="togglePremiumPanel()"><i class="fa-solid fa-crown"></i></div><div id="sosBtn" class="circle-btn" onclick="openSosCreateModal()">SOS</div></div></div>
+<script>
+const SUPABASE_URL='https://jngjublhyimnnnscaaqv.supabase.co'
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpuZ2p1YmxoeWltbm5uc2NhYXF2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODczMDg3OTIsImV4cCI6MjEwMjg4NDc5Mn0.cV9fZl3O3Jt8IsSfuyOipCw6khL4zPMB6Qa7GLS6wv4'
+const supabaseClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY)
+let currentUser=JSON.parse(sessionStorage.getItem('bodensee_user'));
+let lastPatientIds=new Set();let patientCache={};let currentSosId=null;let sosInterval=null;let lastSosId=null;let lastEinsatzId=null;let selectedAdminIds=[];let adminSearchTimeout;let audioCtx=null;
+let lastTabBeforePremium='behandlung';
+const PRESETS={standard:{bg:'#e8eefc',header:'#0b1220',card:'#ffffff',btn:'#1e40af',accent:'#7c3aed',name:'Standard'},dark:{bg:'#0f172a',header:'#020617',card:'#1e293b',btn:'#7c3aed',accent:'#7c3aed',name:'Nacht'},ocean:{bg:'#e0f2fe',header:'#0c4a6e',card:'#f0f9ff',btn:'#0284c7',accent:'#06b6d4',name:'See'},forest:{bg:'#dcfce7',header:'#14532d',card:'#f0fdf4',btn:'#16a34a',accent:'#10b981',name:'Wald'},sunset:{bg:'#fef3c7',header:'#92400e',card:'#fffbeb',btn:'#d97706',accent:'#f59e0b',name:'Spät'},crimson:{bg:'#fee2e2',header:'#7f1d1d',card:'#fef2f2',btn:'#c03232',accent:'#ef4444',name:'Notfall'}};
+let themeSettings={...PRESETS.standard}; let selectedPreset='standard';
+function isPremium(u){if(!u) return false; return u.is_premium===true || u.premium===true;}
+function setVerdacht(v){document.getElementById('patVerdacht').value=v;}
+function renderPresets(){const grid=document.getElementById('presetGrid'); if(!grid) return; grid.innerHTML=''; Object.keys(PRESETS).forEach(key=>{const p=PRESETS[key]; const isSel = selectedPreset===key; const div=document.createElement('div'); div.className='preset-card'+(isSel?' selected':''); div.onclick=()=>selectPreset(key); div.innerHTML=`<div class="preset-preview" style="background:${p.header}">${p.name}</div><b style="font-size:11px">${p.name}</b>`; grid.appendChild(div);});}
+function selectPreset(key){if(!isPremium(currentUser)){showToast('⛔ Nur Premium'); return;} selectedPreset=key; themeSettings={...PRESETS[key]}; applyTheme(PRESETS[key]); renderPresets();}
+function applyTheme(p){if(!isPremium(currentUser)){ p = PRESETS.standard; } document.documentElement.style.setProperty('--bg',p.bg); document.documentElement.style.setProperty('--header',p.header); document.documentElement.style.setProperty('--blue',p.btn); document.documentElement.style.setProperty('--prem',p.accent); document.body.style.background=p.bg; const header=document.getElementById('mainHeader'); if(header){header.style.background=`linear-gradient(180deg, ${p.header} 0%, #0b1220 100%)`;}}
+async function saveViniTheme(){if(!isPremium(currentUser)){showToast('Nur Premium'); return;} localStorage.setItem('vini_preset', selectedPreset); localStorage.setItem('vini_full_theme', JSON.stringify(themeSettings)); await supabaseClient.from('users').update({premium_color: themeSettings.accent, theme_bg: themeSettings.bg, theme_header: themeSettings.header, theme_card: themeSettings.card, theme_btn: themeSettings.btn, theme_preset: selectedPreset}).eq('username', currentUser.username); document.getElementById('syncStatus').innerText='● Gespeichert'; showToast('Gespeichert');}
+function resetViniTheme(){selectedPreset='standard';themeSettings={...PRESETS.standard};localStorage.removeItem('vini_preset');localStorage.removeItem('vini_full_theme');applyTheme(themeSettings);renderPresets();}
+function togglePremiumPanel(){if(!isPremium(currentUser)){ showToast('⛔ Themes nur für Premium'); return; } const premView=document.getElementById('premiumView'); const isOpen=premView.style.display==='block'; if(isOpen){premView.style.display='none'; switchTab(lastTabBeforePremium);}else{lastTabBeforePremium = document.getElementById('khTabBehandlung').style.display!=='none'? 'behandlung' : document.getElementById('khTabAkten').style.display!=='none'? 'akten' : 'behandlung'; document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active')); document.getElementById('khTabBehandlung').style.display='none'; document.getElementById('khTabAkten').style.display='none'; document.getElementById('adminView').style.display='none'; document.getElementById('drsView').style.display='none'; document.getElementById('khView').style.display='block'; premView.style.display='block';}}
+function checkPremiumAccess(){
+  const hasPremium = isPremium(currentUser);
+  const header=document.getElementById('mainHeader'); if(header){header.classList.toggle('vini-header', hasPremium);}
+  const h=document.getElementById('headerTitle'); if(h){ if(hasPremium) h.innerHTML=`${currentUser.username} — ${currentUser.rolle} <span class="vini-badge"><i class="fa-solid fa-crown"></i> PREMIUM</span>`; else h.innerText=`${currentUser.username} — ${currentUser.rolle}`;}
+  document.getElementById('premiumCircleBtn').style.display = hasPremium? 'flex' : 'none';
+  document.getElementById('drsPremiumPanel').style.display = (hasPremium && currentUser.rolle==='drs')? 'block' : 'none';
+  if(!hasPremium){selectedPreset='standard';themeSettings={...PRESETS.standard};localStorage.removeItem('vini_preset');localStorage.removeItem('vini_full_theme');applyTheme(PRESETS.standard);renderPresets();document.getElementById('premiumView').style.display='none';return;}
+  const savedPreset=localStorage.getItem('vini_preset'); if(savedPreset && PRESETS[savedPreset]) selectedPreset=savedPreset;
+  setTimeout(async()=>{const {data}=await supabaseClient.from('users').select('premium_color, theme_preset, theme_bg, theme_header, theme_card, theme_btn').eq('username', currentUser.username).single(); if(data && data.theme_preset && PRESETS[data.theme_preset]){selectedPreset=data.theme_preset; themeSettings={...PRESETS[data.theme_preset]};} applyTheme(themeSettings); renderPresets();},300); renderPresets();
+}
+function getAudioCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx;}
+function playNotifySound(){try{const ctx=getAudioCtx();const o1=ctx.createOscillator();const g1=ctx.createGain();o1.frequency.value=1000;o1.type='sine';o1.connect(g1);g1.connect(ctx.destination);g1.gain.setValueAtTime(0,ctx.currentTime);g1.gain.linearRampToValueAtTime(0.8,ctx.currentTime+0.01);g1.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+0.35);o1.start();o1.stop(ctx.currentTime+0.35);const o2=ctx.createOscillator();const g2=ctx.createGain();o2.frequency.value=1500;o2.type='sine';o2.connect(g2);g2.connect(ctx.destination);const t2=ctx.currentTime+0.38;g2.gain.setValueAtTime(0,t2);g2.gain.linearRampToValueAtTime(0.8,t2+0.01);g2.gain.exponentialRampToValueAtTime(0.01,t2+0.5);o2.start(t2);o2.stop(t2+0.5);}catch(e){}}
+function playNewPatientSound(){try{const ctx=getAudioCtx();const o=ctx.createOscillator();const g=ctx.createGain();o.frequency.value=650;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0,ctx.currentTime);g.gain.linearRampToValueAtTime(0.8,ctx.currentTime+0.05);o.frequency.linearRampToValueAtTime(1200,ctx.currentTime+0.5);g.gain.exponentialRampToValueAtTime(0.01,ctx.currentTime+0.8);o.start();o.stop(ctx.currentTime+0.8);}catch(e){}}
+function playSosSound(isSender=false){
+  try{
+    const ctx=getAudioCtx();
+    const volume = isSender? 0.22 : 0.35;
+    const loops = isSender? 2 : 3;
+    for(let i=0;i<loops;i++){
+      const o=ctx.createOscillator();
+      const g=ctx.createGain();
+      o.type='sine';
+      o.frequency.value=i%2===0?800:500;
+      o.connect(g);g.connect(ctx.destination);
+      const s=ctx.currentTime+i*0.35;
+      g.gain.setValueAtTime(0,s);
+      g.gain.linearRampToValueAtTime(volume,s+0.02);
+      g.gain.linearRampToValueAtTime(0,s+0.28);
+      o.start(s);o.stop(s+0.28);
+    }
+  }catch(e){}
+}
+function showToast(t){const el=document.getElementById('toast');el.innerText=t;el.style.display='block';setTimeout(()=>el.style.display='none',2500);}
+async function login(){const name=document.getElementById('loginName').value.trim();const pass=document.getElementById('loginPass').value.trim();const {data}=await supabaseClient.from('users').select('*').eq('username',name).eq('passwort',pass).single();if(data){currentUser=data;sessionStorage.setItem('bodensee_user',JSON.stringify(data));await supabaseClient.from('users').update({online:true,status:data.status||'verfügbar'}).eq('username',name);showApp();}else{document.getElementById('loginError').innerText="Falsch";}}
+function getStatusColor(s){if(s==='anfahrt') return 'var(--anf)'; if(s==='pause') return 'var(--pause)'; return 'var(--verf)';}
+function getStatusLabel(s){if(!s) return 'verfügbar'; return s;}
+function showApp(){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('appScreen').style.display='block';
+  document.getElementById('statusWidgetLeft').style.display='block';
+  document.getElementById('statusWidgetRight').style.display='block';
+  document.getElementById('headerTitle').innerText=`${currentUser.username} — ${currentUser.rolle}`;
+  checkPremiumAccess();
+  const nav=document.getElementById('navTabs');nav.innerHTML='';
+  if(currentUser.rolle==="drs"){
+    document.getElementById('drsView').style.display='block';document.getElementById('khView').style.display='none';document.getElementById('adminView').style.display='none';document.getElementById('premiumView').style.display='none';
+    document.getElementById('drsName').value=currentUser.username;loadDRSListe();setInterval(loadDRSListe,3000);
+  }else{
+    document.getElementById('drsView').style.display='none';document.getElementById('khView').style.display='block';
+    if(currentUser.rolle==="arzt"||currentUser.rolle==="leitung") document.getElementById('btnManuell').style.display='block';
+    nav.innerHTML+=`<div class="nav-tab active" onclick="switchTab('behandlung')">Behandlung</div>`;nav.innerHTML+=`<div class="nav-tab" onclick="switchTab('akten')">Akten</div>`;
+    loadKH();loadOnlineTeam();loadAkten();
+    setInterval(loadKH,3000);
+    setInterval(loadOnlineTeam,2000); // LIVE STATUS
+    if(currentUser.rolle==="leitung"){nav.innerHTML+=`<div class="nav-tab" onclick="switchTab('admin')">Admin</div>`;setTimeout(loadAdminEinsatzListe,800);}
+  }
+  updateStatusButton(currentUser.status||'verfügbar');
+  setInterval(checkEinsatzbefehl,2000);
+  setInterval(checkSosAlarme,1500);
+}
+function updateStatusButton(s){
+  const btn=document.getElementById('statusBtn');
+  const col=getStatusColor(s);
+  btn.style.background=col;
+  btn.innerHTML=`<span class="status-dot" style="background:white"></span>${getStatusLabel(s)}`;
+}
+function toggleStatusMenu(){const m=document.getElementById('statusMenuLeft');m.style.display=m.style.display==='block'?'none':'block';}
+async function setzeStatus(s){
+  await supabaseClient.from('users').update({status:s}).eq('username',currentUser.username);
+  currentUser.status=s;
+  updateStatusButton(s);
+  toggleStatusMenu();
+  loadOnlineTeam();
+  showToast('Status: '+s);
+}
+async function loadOnlineTeam(){
+  const {data}=await supabaseClient.from('users').select('username, rolle, status, premium_color, is_premium, premium').eq('online',true).order('rolle');
+  const l=document.getElementById('onlineTeamListe');
+  const title=document.querySelector('#onlineTeamCard h3');
+  if(!l) return; l.innerHTML='';
+  if(title){if(currentUser.rolle==='leitung') title.innerHTML=`Team Online — Live Status <span style="font-size:9px;color:var(--muted);font-weight:400">● alle 2s</span>`; else title.innerText='Team Online — Live Status';}
+  if(!data||data.length===0){l.innerHTML='<p style="font-size:11px;color:var(--muted)">Keiner online</p>';return;}
+  data.forEach(u=>{
+    if(u.username===currentUser.username) return;
+    const col=u.premium_color||'#7c3aed'; const hasPrem=isPremium(u);
+    const st=u.status||'verfügbar'; const canSend=currentUser.rolle==='leitung';
+    const dotClass= st==='anfahrt'? 'status-anfahrt' : st==='pause'? 'status-pause' : 'status-verfügbar';
+    const cardClass= st==='anfahrt'? 'status-anfahrt' : st==='pause'? 'status-pause' : '';
+    const borderCol= st==='anfahrt'? 'var(--anf)' : st==='pause'? 'var(--pause)' : 'var(--verf)';
+    l.innerHTML+=`<div class="online-card ${cardClass}" style="border-left-color:${borderCol};${hasPrem?`border-left:4px solid ${borderCol};`:''} ${!canSend?'cursor:default':''}" ${canSend?`onclick="openEinsatzModal('${u.username}')"` : ''}><div style="display:flex;justify-content:space-between"><b><span class="status-dot ${dotClass}"></span>${u.username}</b>${hasPrem?`<i class="fa-solid fa-crown" style="color:${col}"></i>`:''}</div><span style="color:var(--muted);font-size:10px">${u.rolle} • ${st}</span>${canSend?`<br><small style="color:var(--blue);font-weight:700">↗ Sprechwunsch</small>`:''}</div>`;
+  });
+}
+function updateEinsatzModalTitle(){document.getElementById('einsatzModalTitle').innerText=document.getElementById('ebTyp').value+' an: '+document.getElementById('ebAnName').innerText;}
+function openEinsatzModal(u){if(currentUser.rolle!=='leitung'){ showToast('⛔ Nur Leitung'); return; } document.getElementById('ebAnUser').value=u;document.getElementById('ebAnName').innerText=u;updateEinsatzModalTitle();document.getElementById('einsatzModal').style.display='flex';}
+function closeEinsatzModal(){document.getElementById('einsatzModal').style.display='none';}
+async function sendEinsatzbefehl(){
+  const an=document.getElementById('ebAnUser').value; const typ=document.getElementById('ebTyp').value; const farbe = typ==="Patient angenommen"? "#0f8a5f" : "#c03232";
+  const eb={an:an,von:currentUser.username,buero:document.getElementById('ebBueroInput').value||"Kein Raum",zeit:document.getElementById('ebZeitInput').value||"sofort",grund:document.getElementById('ebGrundInput').value,typ:typ,farbe:farbe,closable:document.getElementById('ebClosable').checked};
+  if(!eb.grund){ showToast('Grund fehlt'); return; }
+  await supabaseClient.from('einsatzbefehle').delete().eq('an',an); await new Promise(r=>setTimeout(r,350));
+  const {error}=await supabaseClient.from('einsatzbefehle').insert(eb); if(error){ showToast('Fehler: '+error.message); return; }
+  document.getElementById('ebGrundInput').value=''; document.getElementById('ebBueroInput').value=''; document.getElementById('ebZeitInput').value='';
+  closeEinsatzModal(); showToast("Sprechwunsch an "+an+" gesendet"); if(currentUser.rolle==='leitung') loadAdminEinsatzListe();
+}
+async function checkEinsatzbefehl(){
+  const {data}=await supabaseClient.from('einsatzbefehle').select('*').eq('an',currentUser.username).order('created_at',{ascending:false}).limit(1);
+  const p=document.getElementById('einsatzPopup'); if(!data||data.length===0){p.style.display='none';lastEinsatzId=null;return;}
+  const eb=data[0]; if(lastEinsatzId!==eb.id){lastEinsatzId=eb.id; playNotifySound(); if(eb.typ==="Patient angenommen"){p.style.borderLeft="6px solid #0f8a5f"; p.style.background="#f0fdf4";}else{p.style.borderLeft="6px solid #c03232"; p.style.background="white";} document.getElementById('ebTitle').innerText=eb.typ; document.getElementById('ebVon').innerText=eb.von; document.getElementById('ebRaum').innerText=eb.buero||"-"; document.getElementById('ebZeit').innerText=eb.zeit||""; document.getElementById('ebGrund').innerText=eb.grund; if(eb.closable===false){document.getElementById('ebCloseArea').style.display='none';}else{document.getElementById('ebCloseArea').style.display='block';} p.style.display='block';}
+}
+async function closeEinsatz(){
+  const {data}=await supabaseClient.from('einsatzbefehle').select('closable').eq('an',currentUser.username).order('created_at',{ascending:false}).limit(1).single();
+  if(data && data.closable===false){ showToast('⛔ Leitung muss freigeben'); return; }
+  document.getElementById('einsatzPopup').style.display='none'; lastEinsatzId=null; await supabaseClient.from('einsatzbefehle').delete().eq('an',currentUser.username);
+}
+function openSosCreateModal(){document.getElementById('sosCreateModal').style.display='flex';}function closeSosCreateModal(){document.getElementById('sosCreateModal').style.display='none';}
+async function sendSos(){let raum=document.getElementById('sosRaumInput').value;let grund=document.getElementById('sosGrundInput').value;const zeit=new Date().toLocaleString('de-DE');const {data}=await supabaseClient.from('sos_alarme').insert({von:currentUser.username,raum:raum,grund:grund,zeit:zeit,aktiv:true}).select().single();closeSosCreateModal();triggerSosPopup(data);}
+function triggerSosPopup(sos){
+  if(currentUser.rolle==='drs') return;
+  const isSender = sos.von===currentUser.username;
+  currentSosId=sos.id;
+  document.getElementById('sosVon').innerText=sos.von;
+  document.getElementById('sosRaum').innerText=sos.raum;
+  document.getElementById('sosGrund').innerText=sos.grund;
+  document.getElementById('sosZeit').innerText=sos.zeit;
+  document.getElementById('sosBorder').style.display='block';
+  document.getElementById('sosPopup').style.display='block';
+  if(isSender){
+    document.getElementById('sosVerstandenBtn').style.display='none';
+    document.getElementById('sosCancelArea').style.display='block';
+    document.getElementById('sosCancelArea').innerHTML='<button style="background:var(--red)" onclick="cancelSos()">Beenden</button>';
+    playSosSound(true);
+    setTimeout(()=>{ if(sosInterval) clearInterval(sosInterval); },3000);
+  }else{
+    document.getElementById('sosVerstandenBtn').style.display='block';
+    document.getElementById('sosCancelArea').style.display='none';
+    playSosSound(false);
+    if(sosInterval) clearInterval(sosInterval);
+    sosInterval=setInterval(()=>playSosSound(false),2500);
+  }
+}
+function verstandenSos(){document.getElementById('sosPopup').style.display='none';document.getElementById('sosBorder').style.display='none';if(sosInterval){clearInterval(sosInterval);sosInterval=null;}}
+async function cancelSos(){if(!currentSosId)return;await supabaseClient.from('sos_alarme').update({aktiv:false}).eq('id',currentSosId);verstandenSos();}
+async function checkSosAlarme(){if(currentUser.rolle==='drs') return; const {data}=await supabaseClient.from('sos_alarme').select('*').eq('aktiv',true).order('created_at',{ascending:false}).limit(1);if(!data||data.length===0){if(lastSosId!==null){verstandenSos();}lastSosId=null;return;}const sos=data[0];if(lastSosId!==sos.id){lastSosId=sos.id;triggerSosPopup(sos);}}
+function formatNotiz(t){if(!t)return '<small style="color:var(--muted)">Keine</small>';return `<div class="notiz-box">${t.replace(/</g,'&lt;')}</div>`;}
+function openNotizViewById(id){const p=patientCache[id];if(!p)return;document.getElementById('notizViewId').value=id;document.getElementById('notizViewName').innerText=p.name;document.getElementById('notizViewVerlauf').innerHTML=formatNotiz(p.notizen||'Keine');document.getElementById('notizViewText').value='';document.getElementById('notizViewModal').style.display='flex';}
+function closeNotizViewModal(){document.getElementById('notizViewModal').style.display='none';}
+async function notizViewSpeichern(){const id=document.getElementById('notizViewId').value;const txt=document.getElementById('notizViewText').value.trim();if(!txt)return;const p=patientCache[id];const zeit=new Date().toLocaleString('de-DE');const komb=(p?.notizen? p.notizen+`\n\n[${zeit} ${currentUser.username}]: ${txt}` : `[${zeit} ${currentUser.username}]: ${txt}`);await supabaseClient.from('patienten').update({notizen:komb,notiz:komb}).eq('id',id);closeNotizViewModal();loadKH();showToast("Notiz gespeichert");}
+async function loadDRSListe(){
+  const drsName=document.getElementById('drsName')?.value||currentUser.username;
+  const {data}=await supabaseClient.from('patienten').select('*').eq('abgegeben_von',drsName).eq('status','Neu').order('created_at',{ascending:false});
+  const liste=document.getElementById('drsListe');
+  if(!data||data.length===0){liste.innerHTML='<p style="color:var(--muted);font-size:11px">Alle übernommen</p>';return;}
+  data.forEach(p=>patientCache[p.id]=p); liste.innerHTML='';
+  data.forEach(p=>{
+    const ok = p.arzt? `🟢 Angenommen von ${p.arzt} - bitte zur Notaufnahme` : '🟡 Wartet auf Annahme';
+    liste.innerHTML+=`<div style="background:${p.arzt?'#f0fdf4':'#fffbeb'};padding:8px;border:1px solid ${p.arzt?'#bbf7d0':'#fde68a'};border-radius:8px;margin-bottom:6px;border-left:3px solid ${p.arzt?'#0f8a5f':'#f59e0b'}"><b style="font-size:11px">${p.name} - ${p.alter}J - ${p.verdacht}</b><br><small style="font-size:10px;color:var(--muted)">${ok}</small>${p.notiz? `<div style="font-size:10px;margin-top:4px;background:white;padding:4px;border-radius:4px;border:1px solid var(--line)">${p.notiz}</div>`:''}</div>`;
+  });
+}
+function openBeendenModal(id){document.getElementById('beendenId').value=id;document.getElementById('beendenModal').style.display='flex';}
+function closeBeendenModal(){document.getElementById('beendenModal').style.display='none';}
+async function beendenMit(status){const id=document.getElementById('beendenId').value;await supabaseClient.from('patienten').update({status:status}).eq('id',id);closeBeendenModal();loadKH();showToast(status);}
+function switchTab(tab){
+  if(tab==='premium' &&!isPremium(currentUser)){ showToast('⛔ Nur Premium'); return; }
+  if(tab==='admin' && currentUser.rolle!=='leitung'){ showToast('⛔ Nur Leitung'); return; }
+  if(tab!=='premium'){ if(document.getElementById('drsView').style.display==='block') lastTabBeforePremium='drs'; else { const b=document.getElementById('khTabBehandlung').style.display!=='none'; const a=document.getElementById('khTabAkten').style.display!=='none'; const adm=document.getElementById('adminView').style.display!=='none'; if(b) lastTabBeforePremium='behandlung'; else if(a) lastTabBeforePremium='akten'; else if(adm) lastTabBeforePremium='admin'; } }
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('khTabBehandlung').style.display='none'; document.getElementById('khTabAkten').style.display='none'; document.getElementById('adminView').style.display='none'; document.getElementById('premiumView').style.display='none'; document.getElementById('drsView').style.display='none'; document.getElementById('khView').style.display='none';
+  if(tab==='drs'){document.getElementById('drsView').style.display='block';}
+  else if(tab==='behandlung'){document.getElementById('khView').style.display='block'; document.getElementById('khTabBehandlung').style.display='block'; const tabs=document.querySelectorAll('.nav-tab'); if(tabs[0]) tabs[0].classList.add('active');}
+  else if(tab==='akten'){document.getElementById('khView').style.display='block'; document.getElementById('khTabAkten').style.display='block'; const tabs=document.querySelectorAll('.nav-tab'); if(tabs[1]) tabs[1].classList.add('active');}
+  else if(tab==='admin'){document.getElementById('khView').style.display='block'; document.getElementById('adminView').style.display='block'; const tabs=document.querySelectorAll('.nav-tab'); if(tabs[2]) tabs[2].classList.add('active'); loadAdminEinsatzListe();}
+  else if(tab==='premium'){document.getElementById('premiumView').style.display='block'; document.getElementById('khView').style.display='block';}
+}
+async function logout(){if(currentUser)await supabaseClient.from('users').update({online:false}).eq('username',currentUser.username);sessionStorage.removeItem('bodensee_user');location.reload();}
+async function patientAbgeben(){
+  const notizText=document.getElementById('patNotiz').value.trim(); const zeit=new Date().toLocaleString('de-DE'); const drsName=document.getElementById('drsName').value||currentUser.username;
+  const fullNotiz=notizText?`[${zeit} DRS ${drsName}]: ${notizText}`:''; const pat={zeit:zeit,abgegeben_von:drsName,name:document.getElementById('patName').value,alter:document.getElementById('patAlter').value,verdacht:document.getElementById('patVerdacht').value,herkunft:document.getElementById('patHerkunft').value,dringlichkeit:document.querySelector('input[name="dring"]:checked').value,notiz:fullNotiz,notizen:fullNotiz,status:"Neu",created_at:new Date().toISOString(),arzt:null};
+  if(!pat.name) return showToast('Name fehlt'); await supabaseClient.from('patienten').insert(pat); showToast(`Patient ${pat.name} übergeben`);
+  document.getElementById('patName').value='';document.getElementById('patAlter').value='';document.getElementById('patVerdacht').value='';document.getElementById('patNotiz').value=''; loadDRSListe();
+}
+function openManuellModal(){document.getElementById('manuellModal').style.display='flex';}function closeManuellModal(){document.getElementById('manuellModal').style.display='none';}
+async function patientManuellAufnehmen(){
+  const notizText=document.getElementById('manNotiz').value.trim(); const zeit=new Date().toLocaleString('de-DE'); const fullNotiz=notizText?`[${zeit} ${currentUser.username}]: ${notizText}`:''; const statusVal=document.getElementById('manStatus').value;
+  const pat={zeit:zeit,abgegeben_von:currentUser.username+" - KH",name:document.getElementById('manName').value,alter:document.getElementById('manAlter').value,verdacht:document.getElementById('manDiagnose').value,herkunft:"KH Eigen",dringlichkeit:"Normal",notiz:fullNotiz,notizen:fullNotiz,status:statusVal,arzt:statusVal==="In Behandlung"? currentUser.username : null,raum: statusVal==="In Behandlung"? "Behandlungsraum 1" : null,diagnose:document.getElementById('manDiagnose').value,created_at:new Date().toISOString()};
+  if(!pat.name) return showToast('Name fehlt'); await supabaseClient.from('patienten').insert(pat); closeManuellModal();loadKH();showToast(pat.name+" manuell eingeliefert");
+}
+function openAkteEditModal(id){const p=patientCache[id];document.getElementById('akteEditId').value=id;document.getElementById('akteEditName').innerText=p.name;document.getElementById('akteEditDiagnose').value=p.diagnose||'';document.getElementById('akteNotizVerlauf').innerHTML=formatNotiz(p.notizen);document.getElementById('akteEditNotiz').value='';document.getElementById('akteEditModal').style.display='flex';}
+function closeAkteEditModal(){document.getElementById('akteEditModal').style.display='none';}
+async function akteSpeichern(){const id=document.getElementById('akteEditId').value;const addNotiz=document.getElementById('akteEditNotiz').value.trim();const p=patientCache[id];let komb=p?.notizen||'';if(addNotiz){const zeit=new Date().toLocaleString('de-DE');komb=komb?`${komb}\n\n[${zeit} ${currentUser.username}]: ${addNotiz}`:`[${zeit} ${currentUser.username}]: ${addNotiz}`;}await supabaseClient.from('patienten').update({diagnose:document.getElementById('akteEditDiagnose').value,status:document.getElementById('akteEditErgebnis').value,notizen:komb,notiz:komb}).eq('id',id);closeAkteEditModal();loadAkten();}
+async function uebernehmePatient(id){
+  const p = patientCache[id]; if(!p) return;
+  await supabaseClient.from('patienten').update({arzt: currentUser.username}).eq('id', id);
+  const drsName = p.abgegeben_von;
+  if(drsName && drsName!== currentUser.username){
+    const eb = {an: drsName, von: currentUser.username, buero: "Notaufnahme", zeit: new Date().toLocaleTimeString('de-DE'), grund: `✅ ${p.name} angenommen - BITTE ZUR NOTAUFNAHME kommen, Arzt ${currentUser.username} wartet!`, typ: "Patient angenommen", farbe: "#0f8a5f", closable: true};
+    await supabaseClient.from('einsatzbefehle').delete().eq('an', drsName); await new Promise(r=>setTimeout(r,200)); await supabaseClient.from('einsatzbefehle').insert(eb);
+  }
+  showToast(`${p.name} angenommen`); loadKH(); loadOnlineTeam();
+}
+async function loadKH(){
+  const {data}=await supabaseClient.from('patienten').select('*').order('created_at',{ascending:false});
+  const neuT=document.querySelector('#neuTable tbody'); const behT=document.querySelector('#behandlungTable tbody'); if(!data) return;
+  data.forEach(p=>patientCache[p.id]=p);
+  const neuPatients=data.filter(p=>p.status==="Neu"); const currentIds=new Set(neuPatients.map(p=>p.id));
+  if(lastPatientIds.size>0){for(let id of currentIds){if(!lastPatientIds.has(id)){playNewPatientSound();break;}}} lastPatientIds=currentIds;
+  neuT.innerHTML=''; behT.innerHTML='';
+  neuPatients.forEach(p=>{
+    const badge=`<span class="badge ${p.dringlichkeit?.includes('Dringend')?'red':p.dringlichkeit?.includes('Normal')?'yellow':'green'}">${p.dringlichkeit}</span>`;
+    const notizCell=`<span class="notiz-link" onclick="openNotizViewById(${p.id})">Notizen</span>`;
+    let btn=''; if(!p.arzt || p.arzt===''){btn=`<button class="btn-small btn-green" onclick="uebernehmePatient(${p.id})">Annehmen</button>`;}else if(p.arzt===currentUser.username){btn=`<button class="btn-small" style="background:var(--blue);color:white" onclick="openModal(${p.id})">Bearbeiten</button>`;}else{btn=`<button class="btn-small" disabled>Bei ${p.arzt}</button>`;}
+    neuT.innerHTML+=`<tr><td>${p.zeit}</td><td>${p.name}</td><td>${p.verdacht} ${badge}</td><td>${p.abgegeben_von}</td><td>${notizCell}</td><td>${p.arzt||'Frei'}</td><td>${btn}</td></tr>`;
+  });
+  data.filter(p=>p.status==="In Behandlung").forEach(p=>{
+    const notizCell=`<span class="notiz-link" onclick="openNotizViewById(${p.id})">Notizen</span>`;
+    behT.innerHTML+=`<tr><td>${p.name}</td><td>${p.raum||''}</td><td>${p.abgegeben_von}</td><td>${notizCell}</td><td>${p.arzt}</td><td><button class="btn-small btn-red" onclick="openBeendenModal(${p.id})">Beenden</button></td></tr>`;
+  });
+}
+async function loadAkten(){const suche=document.getElementById('aktenSuche').value.toLowerCase();const {data}=await supabaseClient.from('patienten').select('*').not('status','in','("Neu","In Behandlung")').ilike('name',`%${suche}%`).order('created_at',{ascending:false});const aktenT=document.querySelector('#aktenTable tbody');aktenT.innerHTML='';if(!data)return;data.forEach(p=>patientCache[p.id]=p);data.forEach(p=>{aktenT.innerHTML+=`<tr><td>${p.zeit}</td><td>${p.name}</td><td>${p.diagnose||p.verdacht}</td><td>${p.abgegeben_von}</td><td><span class="notiz-link" onclick="openNotizViewById(${p.id})">Notizen</span></td><td><span class="badge green">${p.status}</span></td><td>${p.arzt}</td><td><button class="btn-small" onclick="openAkteEditModal(${p.id})">Edit</button></td></tr>`;});}
+function openModal(id){const p=patientCache[id];document.getElementById('modalPatId').value=id;document.getElementById('modalPatientName').innerText=p.name;document.getElementById('modalDiagnose').value=p.diagnose||p.verdacht||'';document.getElementById('modalNotizAnzeige').innerHTML=formatNotiz(p.notizen);document.getElementById('modalNotiz').value='';document.getElementById('modal').style.display='flex';}
+function closeModal(){document.getElementById('modal').style.display='none';}
+async function behandlungStarten(){const id=document.getElementById('modalPatId').value;const p=patientCache[id];let komb=p?.notizen||'';const add=document.getElementById('modalNotiz').value.trim();if(add){const zeit=new Date().toLocaleString('de-DE');komb=komb?`${komb}\n\n[${zeit} ${currentUser.username}]: ${add}`:`[${zeit} ${currentUser.username}]: ${add}`;}await supabaseClient.from('patienten').update({status:"In Behandlung",raum:document.getElementById('modalRaum').value,arzt:currentUser.username,diagnose:document.getElementById('modalDiagnose').value,notizen:komb,notiz:komb}).eq('id',id);closeModal();loadKH();showToast("Gestartet");}
+async function searchAdminUsers(q){
+  const hint=document.getElementById('adminHint'); const res=document.getElementById('adminResults');
+  if(q.length<2){hint.style.display='block';res.style.display='none';return;}
+  clearTimeout(adminSearchTimeout);
+  adminSearchTimeout=setTimeout(async()=>{
+    const {data}=await supabaseClient.from('users').select('*').ilike('username','%'+q+'%').limit(20);
+    hint.style.display='none'; res.style.display='block';
+    if(!data||data.length===0){res.innerHTML='<p style="text-align:center;padding:10px;color:var(--muted)">Kein Treffer</p>';return;}
+    res.innerHTML='';
+    data.forEach(u=>{
+      const hasPrem=isPremium(u); const isActive=u.is_active!==false&&u.active!==false; const col=u.premium_color||'#7c3aed'; const st=u.status||'verfügbar'; const dotClass= st==='anfahrt'? 'status-anfahrt' : st==='pause'? 'status-pause' : 'status-verfügbar';
+      res.innerHTML+=`<div class="admin-user-row" style="${hasPrem?`border-left:3px solid ${col}`:''}">
+        <div style="display:flex;align-items:center;gap:8px"><input type="checkbox" onchange="toggleAdminSelect(this,'${u.username}')" style="width:16px;height:16px"><div><b style="font-size:12px"><span class="status-dot ${dotClass}"></span>${u.username} ${hasPrem?`<i class="fa-solid fa-crown" style="color:${col}"></i>`:''}</b><br><span style="font-size:10px;color:var(--muted)">${u.rolle} • ${st}</span></div></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:2px"><small style="font-size:8px;font-weight:800;color:var(--muted)">AKTIV</small><div class="toggle ${isActive?'on':''}" onclick="toggleUserActive('${u.username}',this,${isActive})"></div></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:2px"><small style="font-size:8px;font-weight:800;color:var(--prem)">PREM</small><div class="toggle premium ${hasPrem?'on':''}" onclick="toggleUserPremium('${u.username}',this,${hasPrem})"></div></div>
+        </div></div>`;
+    });
+  },300);
+}
+function toggleAdminSelect(cb,username){if(cb.checked){if(selectedAdminIds.length>=20){cb.checked=false;return alert('Max 20');}selectedAdminIds.push(username);}else{selectedAdminIds=selectedAdminIds.filter(x=>x!==username);}document.getElementById('bulkBtnText').innerText=selectedAdminIds.length+' Spieler';}
+async function toggleUserActive(username,el,current){const newState=!current; el.classList.toggle('on',newState); await supabaseClient.from('users').update({is_active:newState,active:newState}).eq('username',username); showToast(username+' '+(newState?'aktiv':'inaktiv'));}
+async function toggleUserPremium(username,el,current){const newState=!current; el.classList.toggle('on',newState); if(!newState){const reset={is_premium:false, premium:false, premium_color:'#7c3aed', theme_bg:'#e8eefc', theme_header:'#0b1220', theme_card:'#ffffff', theme_btn:'#1e40af', theme_preset:'standard'}; await supabaseClient.from('users').update(reset).eq('username',username); if(username.toLowerCase()===currentUser.username.toLowerCase()){localStorage.removeItem('vini_preset'); localStorage.removeItem('vini_full_theme'); applyTheme(PRESETS.standard);} showToast(username+' Premium entfernt');}else{await supabaseClient.from('users').update({is_premium:true, premium:true}).eq('username',username); showToast(username+' Premium an');}}
+function openBulkModal(){document.getElementById('bulkModal').style.display='flex';}function closeBulkModal(){document.getElementById('bulkModal').style.display='none';}
+function parseBulkNames(){const txt=document.getElementById('bulkNamesInput').value.trim().split('\n').map(s=>s.trim()).filter(Boolean).slice(0,20);document.getElementById('bulkListPreview').innerHTML=txt.map(n=>`<div style="font-size:11px;padding:5px;background:#f5f7ff;border:1px solid var(--line);border-radius:6px;margin-bottom:4px">✓ ${n}</div>`).join('');selectedAdminIds=txt;document.getElementById('bulkBtnText').innerText=txt.length+' Spieler';}
+async function executeBulkUpdate(){const rolle=document.getElementById('bulkRolle').value;const aktiv=document.getElementById('bulkAktiv').value;const prem=document.getElementById('bulkPremium').value;let upd={}; if(rolle)upd.rolle=rolle; if(aktiv!==''){upd.is_active=aktiv==='true'; upd.active=aktiv==='true';} if(prem!==''){ if(prem==='false'){ upd.is_premium=false; upd.premium=false; upd.premium_color='#7c3aed'; upd.theme_bg='#e8eefc'; upd.theme_header='#0b1220'; upd.theme_card='#ffffff'; upd.theme_btn='#1e40af'; upd.theme_preset='standard'; }else{ upd.is_premium=true; upd.premium=true; } } if(Object.keys(upd).length===0)return alert('Nichts gewählt'); if(selectedAdminIds.length===0)return alert('Keine Spieler'); await supabaseClient.from('users').update(upd).in('username',selectedAdminIds); showToast(selectedAdminIds.length+' aktualisiert'); closeBulkModal(); searchAdminUsers(document.getElementById('adminSearch').value||'');}
+async function loadAdminEinsatzListe(){if(currentUser.rolle!=='leitung') return; const {data}=await supabaseClient.from('einsatzbefehle').select('*').order('created_at',{ascending:false}); const l=document.getElementById('adminEinsatzListe'); if(!l) return; if(!data||data.length===0){l.innerHTML='<p style="color:var(--muted)">Keine aktiven</p>';return;} l.innerHTML=''; data.forEach(eb=>{l.innerHTML+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px;background:${eb.closable===false?'#fef2f2':'#f5f7ff'};border:1px solid var(--line);border-radius:8px;margin-bottom:5px;border-left:4px solid ${eb.closable===false?'var(--red)':'var(--blue)'}"><div><b>${eb.an}</b> ← ${eb.von} <span style="font-size:10px;color:var(--muted)">(${eb.buero||''} ${eb.zeit||''})</span><br><small>${eb.typ}: ${eb.grund} ${eb.closable===false?'🔒':'🔓'}</small></div><button class="btn-small btn-red" onclick="adminDeleteEinsatz(${eb.id},'${eb.an}')">X</button></div>`;});}
+async function adminDeleteEinsatz(id,an){await supabaseClient.from('einsatzbefehle').delete().eq('id',id); showToast('Gelöscht: '+an); loadAdminEinsatzListe();}
+async function deleteAllEinsatz(){if(!confirm('Alle löschen?')) return; await supabaseClient.from('einsatzbefehle').delete().neq('id',0); showToast('Alle gelöscht'); loadAdminEinsatzListe();}
+if(currentUser){showApp();}
+</script>
+</body>
+</html>
